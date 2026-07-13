@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,6 +6,7 @@ import {
   coordinatesFromPointer,
   markerPosition,
 } from "@/components/range-visualizer";
+import { mercavaPageUrl } from "@/lib/services/browserless";
 import markerFixture from "@/lib/fixtures/shabbat-2-markers.json";
 import { buildShabbat2DemoAnalysis } from "@/lib/fixtures/shabbat-2-analysis";
 import { buildShabbat3DemoAnalysis } from "@/lib/fixtures/shabbat-3-analysis";
@@ -69,14 +70,52 @@ describe("buildShabbat2DemoAnalysis", () => {
 });
 
 describe("RangeVisualizer", () => {
-  it("renders stacked pages with start on 2a and end on 2b", () => {
+  it("renders stacked Mercava pages with start on 2a and end on 2b", () => {
     const analysis = buildShabbat2DemoAnalysis();
+    const explicitMercavaUrl = "https://example.test/mercava/shabbat-2a";
 
-    render(<RangeVisualizer pages={analysis.pages} />);
+    render(
+      <RangeVisualizer
+        pages={[
+          { ...analysis.pages[0], mercavaUrl: explicitMercavaUrl },
+          analysis.pages[1],
+        ]}
+      />,
+    );
 
     expect(screen.getByRole("heading", { name: /range visualizer/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/daf page shabbat 2a/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/daf page shabbat 2b/i)).toBeInTheDocument();
+    expect(screen.getByTitle("Mercava page for Shabbat 2a")).toHaveAttribute(
+      "src",
+      explicitMercavaUrl,
+    );
+    expect(screen.getByTitle("Mercava page for Shabbat 2b")).toHaveAttribute(
+      "src",
+      mercavaPageUrl("Shabbat 2b"),
+    );
+    const page2a = screen.getByLabelText(/daf page shabbat 2a/i);
+    const page2b = screen.getByLabelText(/daf page shabbat 2b/i);
+    expect(within(page2a).getByRole("link", { name: /open in mercava/i })).toHaveAttribute(
+      "href",
+      explicitMercavaUrl,
+    );
+    expect(within(page2a).getByRole("link", { name: /open in mercava/i })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
+    expect(within(page2a).getByRole("link", { name: /open in mercava/i })).toHaveAttribute(
+      "rel",
+      "noreferrer",
+    );
+    expect(within(page2b).getByRole("link", { name: /open in mercava/i })).toHaveAttribute(
+      "href",
+      mercavaPageUrl("Shabbat 2b"),
+    );
+    expect(screen.getAllByText("Range overlay (start/end markers)")).toHaveLength(2);
+    expect(screen.getAllByText("Range overlay (start/end markers)")[0]).toHaveClass(
+      "visualizer-marker-strip-label",
+    );
     expect(screen.getByLabelText(/start shabbat 2a:1/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/end shabbat 2b:14/i)).toBeInTheDocument();
     expect(screen.queryByLabelText(/start shabbat 2b/i)).not.toBeInTheDocument();
@@ -116,4 +155,17 @@ describe("RangeVisualizer", () => {
     expect(screen.getByLabelText(/end shabbat 3b:3/i)).toBeInTheDocument();
   });
 
+  it("keeps Mercava embed visible when the screenshot is unavailable", () => {
+    const analysis = buildShabbat2DemoAnalysis();
+    const [page] = analysis.pages;
+
+    render(<RangeVisualizer pages={[{ ...page, imageUrl: "" }]} />);
+
+    expect(screen.getByTitle("Mercava page for Shabbat 2a")).toHaveAttribute(
+      "src",
+      mercavaPageUrl("Shabbat 2a"),
+    );
+    expect(screen.getByText("Screenshot unavailable")).toBeInTheDocument();
+    expect(screen.getByLabelText(/start shabbat 2a:1/i)).toBeInTheDocument();
+  });
 });

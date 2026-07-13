@@ -5,10 +5,15 @@ import { ZoomIn, ZoomOut } from "lucide-react";
 
 import { DEFAULT_GEMARA_COLUMN_BOUNDS } from "@/lib/domain/marker-locator";
 import type { MarkerKind, VisualizerPage } from "@/lib/fixtures/shabbat-2-analysis";
+import { mercavaPageUrl } from "@/lib/services/browserless";
 
 type RangeVisualizerProps = {
-  pages: VisualizerPage[];
+  pages: RangeVisualizerPage[];
   draggableMarkers?: boolean;
+};
+
+type RangeVisualizerPage = VisualizerPage & {
+  mercavaUrl?: string;
 };
 
 type MarkerCoordinate = {
@@ -21,7 +26,7 @@ type MarkerCoordinate = {
 
 export function markerPosition(
   marker: Pick<MarkerCoordinate, "x" | "y">,
-  page: Pick<VisualizerPage, "width" | "height">,
+  page: Pick<RangeVisualizerPage, "width" | "height">,
 ) {
   return {
     left: `${(marker.x / page.width) * 100}%`,
@@ -33,7 +38,7 @@ export function coordinatesFromPointer(
   clientX: number,
   clientY: number,
   frameRect: Pick<DOMRect, "left" | "top" | "width" | "height">,
-  page: Pick<VisualizerPage, "width" | "height">,
+  page: Pick<RangeVisualizerPage, "width" | "height">,
 ): Pick<MarkerCoordinate, "x" | "y"> {
   const x = Math.round(((clientX - frameRect.left) / frameRect.width) * page.width);
   const y = Math.round(((clientY - frameRect.top) / frameRect.height) * page.height);
@@ -55,7 +60,7 @@ function toGemaraColumnCoords(x: number, y: number) {
   };
 }
 
-function buildMarkerState(pages: VisualizerPage[]): MarkerCoordinate[] {
+function buildMarkerState(pages: RangeVisualizerPage[]): MarkerCoordinate[] {
   return pages.flatMap((page) =>
     page.markers.map((marker) => ({
       dafRef: page.dafRef,
@@ -93,6 +98,9 @@ export function RangeVisualizer({
     pointerId: number;
   } | null>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
+  const [failedMercavaEmbeds, setFailedMercavaEmbeds] = useState<Set<string>>(
+    () => new Set(),
+  );
   const frameRefs = useRef(new Map<string, HTMLDivElement | null>());
   const zoomScale = useMemo(() => zoom / 100, [zoom]);
 
@@ -208,8 +216,8 @@ export function RangeVisualizer({
           <h2 id="visualizer-title">Range visualizer</h2>
           <p>
             {draggableMarkers
-              ? "Drag the markers into place, then copy the coordinates below."
-              : "Stacked daf-yomi tzuras hadaf pages from detected start through end."}
+              ? "Drag the range overlay markers into place, then copy the coordinates below."
+              : "Stacked Mercava pages with range overlay from detected start through end."}
           </p>
         </div>
 
@@ -259,89 +267,135 @@ export function RangeVisualizer({
         className="visualizer-stack"
         style={{ transform: `scale(${zoomScale})`, transformOrigin: "top center" }}
       >
-        {pages.map((page) => (
-          <article
-            key={page.dafRef}
-            className="visualizer-page"
-            aria-label={`Daf page ${page.dafRef}`}
-          >
-            <header className="visualizer-page-header">
-              <h3>{page.dafRef}</h3>
-              {draggableMarkers
-                ? page.markers.map((marker) => {
-                    const current = markerMap.get(`${page.dafRef}:${marker.kind}`);
-                    if (!current) {
-                      return null;
-                    }
+        {pages.map((page) => {
+          const resolvedMercavaUrl = page.mercavaUrl ?? mercavaPageUrl(page.dafRef);
+          const mercavaEmbedFailed = failedMercavaEmbeds.has(page.dafRef);
 
-                    return (
-                      <p key={marker.kind} className="marker-coordinate-label">
-                        {marker.kind}: ({current.x}, {current.y})
-                      </p>
-                    );
-                  })
-                : null}
-            </header>
-
-            <div
-              ref={(node) => {
-                frameRefs.current.set(page.dafRef, node);
-              }}
-              className="visualizer-page-frame"
-              style={{ aspectRatio: `${page.width} / ${page.height}` }}
+          return (
+            <article
+              key={page.dafRef}
+              className="visualizer-page"
+              aria-label={`Daf page ${page.dafRef}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={page.imageUrl}
-                alt={`Daf-yomi screenshot for ${page.dafRef}`}
-                width={page.width}
-                height={page.height}
-                className="visualizer-page-image"
-              />
-
-              <div className="visualizer-page-overlay">
-                {page.markers.map((marker) => {
-                  const current =
-                    markerMap.get(`${page.dafRef}:${marker.kind}`) ?? marker;
-                  const isDragging =
-                    activeDrag?.dafRef === page.dafRef &&
-                    activeDrag.kind === marker.kind;
-
-                  return (
-                    <button
-                      key={`${page.dafRef}-${marker.kind}`}
-                      type="button"
-                      className={[
-                        "range-marker",
-                        `range-marker-${marker.kind}`,
-                        draggableMarkers ? "range-marker-draggable" : "",
-                        isDragging ? "range-marker-dragging" : "",
-                      ]
-                        .filter(Boolean)
-                        .join(" ")}
-                      style={markerPosition(current, page)}
-                      aria-label={marker.label}
-                      disabled={!draggableMarkers}
-                      onPointerDown={(event) => {
-                        if (!draggableMarkers) {
-                          return;
+              <header className="visualizer-page-header">
+                <div>
+                  <h3>{page.dafRef}</h3>
+                  {draggableMarkers
+                    ? page.markers.map((marker) => {
+                        const current = markerMap.get(`${page.dafRef}:${marker.kind}`);
+                        if (!current) {
+                          return null;
                         }
 
-                        event.preventDefault();
-                        event.currentTarget.setPointerCapture(event.pointerId);
-                        setActiveDrag({
-                          dafRef: page.dafRef,
-                          kind: marker.kind,
-                          pointerId: event.pointerId,
-                        });
-                      }}
-                    />
-                  );
-                })}
+                        return (
+                          <p key={marker.kind} className="marker-coordinate-label">
+                            {marker.kind}: ({current.x}, {current.y})
+                          </p>
+                        );
+                      })
+                    : null}
+                </div>
+                <a href={resolvedMercavaUrl} target="_blank" rel="noreferrer">
+                  Open in Mercava
+                  <span className="sr-only"> {page.dafRef}</span>
+                </a>
+              </header>
+
+              <div className="mercava-embed">
+                {mercavaEmbedFailed ? (
+                  <p className="mercava-embed-fallback form-note" role="status">
+                    Mercava embed unavailable.{" "}
+                    <a href={resolvedMercavaUrl} target="_blank" rel="noreferrer">
+                      Open {page.dafRef} in Mercava
+                    </a>
+                  </p>
+                ) : (
+                  <iframe
+                    src={resolvedMercavaUrl}
+                    title={`Mercava page for ${page.dafRef}`}
+                    className="mercava-embed-frame"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    onError={() => {
+                      setFailedMercavaEmbeds((current) => {
+                        const next = new Set(current);
+                        next.add(page.dafRef);
+                        return next;
+                      });
+                    }}
+                  />
+                )}
               </div>
-            </div>
-          </article>
-        ))}
+
+              <p className="visualizer-marker-strip-label">
+                Range overlay (start/end markers)
+              </p>
+              <div
+                ref={(node) => {
+                  frameRefs.current.set(page.dafRef, node);
+                }}
+                className="visualizer-page-frame"
+                style={{ aspectRatio: `${page.width} / ${page.height}` }}
+              >
+                {page.imageUrl ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={page.imageUrl}
+                      alt={`Mercava screenshot for ${page.dafRef}`}
+                      width={page.width}
+                      height={page.height}
+                      className="visualizer-page-image"
+                    />
+                  </>
+                ) : (
+                  <div className="visualizer-page-image">Screenshot unavailable</div>
+                )}
+
+                <div className="visualizer-page-overlay">
+                  {page.markers.map((marker) => {
+                    const current =
+                      markerMap.get(`${page.dafRef}:${marker.kind}`) ?? marker;
+                    const isDragging =
+                      activeDrag?.dafRef === page.dafRef &&
+                      activeDrag.kind === marker.kind;
+
+                    return (
+                      <button
+                        key={`${page.dafRef}-${marker.kind}`}
+                        type="button"
+                        className={[
+                          "range-marker",
+                          `range-marker-${marker.kind}`,
+                          draggableMarkers ? "range-marker-draggable" : "",
+                          isDragging ? "range-marker-dragging" : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                        style={markerPosition(current, page)}
+                        aria-label={marker.label}
+                        disabled={!draggableMarkers}
+                        onPointerDown={(event) => {
+                          if (!draggableMarkers) {
+                            return;
+                          }
+
+                          event.preventDefault();
+                          event.currentTarget.setPointerCapture(event.pointerId);
+                          setActiveDrag({
+                            dafRef: page.dafRef,
+                            kind: marker.kind,
+                            pointerId: event.pointerId,
+                          });
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );
