@@ -741,3 +741,27 @@ h1 {
     grid-template-columns: 1fr;
   }
 }
+
+.mercava-embed {
+  width: 100%;
+  min-height: 28rem;
+  border: 1px solid color-mix(in oklab, CanvasText 12%, transparent);
+  background: Canvas;
+}
+
+.mercava-embed-frame {
+  display: block;
+  width: 100%;
+  min-height: 28rem;
+  border: 0;
+}
+
+.mercava-embed-fallback {
+  margin: 0.75rem 0;
+}
+
+.visualizer-marker-strip-label {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.875rem;
+  opacity: 0.8;
+}

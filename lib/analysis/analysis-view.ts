@@ -8,6 +8,7 @@ import {
   type PublicAnalysisView,
 } from "@/lib/analysis/publication";
 import type { VisualizerPage } from "@/lib/fixtures/demo-analysis-types";
+import { mercavaPageUrl } from "@/lib/services/browserless";
 import { createAnalysisStorageClient } from "@/lib/services/storage-runtime";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -17,6 +18,23 @@ export type SharedResultView = {
   publicView: PublicAnalysisView;
   pages: VisualizerPage[];
 };
+
+export function toVisualizerPage(input: {
+  dafRef: string;
+  imageUrl: string;
+  width: number;
+  height: number;
+  markers?: VisualizerPage["markers"];
+}): VisualizerPage {
+  return {
+    dafRef: input.dafRef,
+    imageUrl: input.imageUrl,
+    width: input.width,
+    height: input.height,
+    markers: input.markers ?? [],
+    mercavaUrl: mercavaPageUrl(input.dafRef),
+  };
+}
 
 export async function loadSharedResultView(
   publicId: string,
@@ -60,13 +78,13 @@ export async function loadSharedResultView(
       imageUrl = "";
     }
 
-    pages.push({
+    pages.push(toVisualizerPage({
       dafRef: row.daf_ref,
       imageUrl,
       width: row.image_width,
       height: row.image_height,
       markers: [],
-    });
+    }));
   }
 
   const publicView = sanitizePublicAnalysisPayload({
