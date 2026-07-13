@@ -11,6 +11,7 @@ export interface VisualizerMarker {
 
 export interface VisualizerPage {
   dafRef: string;
+  mercavaUrl: string;
   imageUrl: string;
   width: number;
   height: number;

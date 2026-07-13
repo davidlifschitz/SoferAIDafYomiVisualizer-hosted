@@ -17,6 +17,7 @@ import type {
   VisualizerMarker,
   VisualizerPage,
 } from "@/lib/fixtures/demo-analysis-types";
+import { mercavaPageUrl } from "@/lib/services/browserless";
 
 export const SHABBAT_3_DEMO_ANALYSIS_ID = "fixture-shabbat-3";
 export const SHABBAT_2_DAF3_PRIOR_END_SEGMENT = "Shabbat 2b:14";
@@ -101,6 +102,7 @@ export function buildVisualizerPages(range: RangeDetectionResult): VisualizerPag
 
     return {
       dafRef,
+      mercavaUrl: mercavaPageUrl(dafRef),
       imageUrl: asset.imageUrl,
       width: asset.width,
       height: asset.height,
