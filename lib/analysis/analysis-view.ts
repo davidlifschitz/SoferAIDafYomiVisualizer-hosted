@@ -12,13 +12,11 @@ import { mercavaPageUrl } from "@/lib/services/browserless";
 import { createAnalysisStorageClient } from "@/lib/services/storage-runtime";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-type PageWithMercava = VisualizerPage & { mercavaUrl: string };
-
 export type SharedResultView = {
   publicId: string;
   publicationMode: "unlisted" | "public";
   publicView: PublicAnalysisView;
-  pages: PageWithMercava[];
+  pages: VisualizerPage[];
 };
 
 export function toVisualizerPage(input: {
@@ -27,7 +25,7 @@ export function toVisualizerPage(input: {
   width: number;
   height: number;
   markers?: VisualizerPage["markers"];
-}): PageWithMercava {
+}): VisualizerPage {
   return {
     dafRef: input.dafRef,
     imageUrl: input.imageUrl,
@@ -70,7 +68,7 @@ export async function loadSharedResultView(
     .order("page_number", { ascending: true });
 
   const storage = createAnalysisStorageClient();
-  const pages: PageWithMercava[] = [];
+  const pages: VisualizerPage[] = [];
 
   for (const row of pageRows ?? []) {
     let imageUrl = "";

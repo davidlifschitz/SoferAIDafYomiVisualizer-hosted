@@ -3,17 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ZoomIn, ZoomOut } from "lucide-react";
 
+import { MercavaEmbed } from "@/components/mercava-embed";
 import { DEFAULT_GEMARA_COLUMN_BOUNDS } from "@/lib/domain/marker-locator";
 import type { MarkerKind, VisualizerPage } from "@/lib/fixtures/shabbat-2-analysis";
 import { mercavaPageUrl } from "@/lib/services/browserless";
 
 type RangeVisualizerProps = {
-  pages: RangeVisualizerPage[];
+  pages: VisualizerPage[];
   draggableMarkers?: boolean;
-};
-
-type RangeVisualizerPage = VisualizerPage & {
-  mercavaUrl?: string;
 };
 
 type MarkerCoordinate = {
@@ -26,7 +23,7 @@ type MarkerCoordinate = {
 
 export function markerPosition(
   marker: Pick<MarkerCoordinate, "x" | "y">,
-  page: Pick<RangeVisualizerPage, "width" | "height">,
+  page: Pick<VisualizerPage, "width" | "height">,
 ) {
   return {
     left: `${(marker.x / page.width) * 100}%`,
@@ -38,7 +35,7 @@ export function coordinatesFromPointer(
   clientX: number,
   clientY: number,
   frameRect: Pick<DOMRect, "left" | "top" | "width" | "height">,
-  page: Pick<RangeVisualizerPage, "width" | "height">,
+  page: Pick<VisualizerPage, "width" | "height">,
 ): Pick<MarkerCoordinate, "x" | "y"> {
   const x = Math.round(((clientX - frameRect.left) / frameRect.width) * page.width);
   const y = Math.round(((clientY - frameRect.top) / frameRect.height) * page.height);
@@ -60,7 +57,7 @@ function toGemaraColumnCoords(x: number, y: number) {
   };
 }
 
-function buildMarkerState(pages: RangeVisualizerPage[]): MarkerCoordinate[] {
+function buildMarkerState(pages: VisualizerPage[]): MarkerCoordinate[] {
   return pages.flatMap((page) =>
     page.markers.map((marker) => ({
       dafRef: page.dafRef,
@@ -98,9 +95,6 @@ export function RangeVisualizer({
     pointerId: number;
   } | null>(null);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
-  const [failedMercavaEmbeds, setFailedMercavaEmbeds] = useState<Set<string>>(
-    () => new Set(),
-  );
   const frameRefs = useRef(new Map<string, HTMLDivElement | null>());
   const zoomScale = useMemo(() => zoom / 100, [zoom]);
 
@@ -269,7 +263,6 @@ export function RangeVisualizer({
       >
         {pages.map((page) => {
           const resolvedMercavaUrl = page.mercavaUrl ?? mercavaPageUrl(page.dafRef);
-          const mercavaEmbedFailed = failedMercavaEmbeds.has(page.dafRef);
 
           return (
             <article
@@ -301,31 +294,7 @@ export function RangeVisualizer({
                 </a>
               </header>
 
-              <div className="mercava-embed">
-                {mercavaEmbedFailed ? (
-                  <p className="mercava-embed-fallback form-note" role="status">
-                    Mercava embed unavailable.{" "}
-                    <a href={resolvedMercavaUrl} target="_blank" rel="noreferrer">
-                      Open {page.dafRef} in Mercava
-                    </a>
-                  </p>
-                ) : (
-                  <iframe
-                    src={resolvedMercavaUrl}
-                    title={`Mercava page for ${page.dafRef}`}
-                    className="mercava-embed-frame"
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    onError={() => {
-                      setFailedMercavaEmbeds((current) => {
-                        const next = new Set(current);
-                        next.add(page.dafRef);
-                        return next;
-                      });
-                    }}
-                  />
-                )}
-              </div>
+              <MercavaEmbed dafRef={page.dafRef} mercavaUrl={resolvedMercavaUrl} />
 
               <p className="visualizer-marker-strip-label">
                 Range overlay (start/end markers)
