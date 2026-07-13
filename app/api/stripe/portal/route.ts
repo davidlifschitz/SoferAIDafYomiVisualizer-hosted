@@ -4,7 +4,7 @@ import { getOrCreateStripeCustomer } from "@/lib/billing/customer";
 import { getVerifiedClaims } from "@/lib/auth/session";
 import { createBillingPortalSession } from "@/lib/services/stripe";
 
-export async function POST() {
+export async function POST(request: Request) {
   const claims = await getVerifiedClaims();
   const userId = typeof claims?.sub === "string" ? claims.sub : null;
   const email = typeof claims?.email === "string" ? claims.email : null;
@@ -15,7 +15,8 @@ export async function POST() {
 
   try {
     const customerId = await getOrCreateStripeCustomer({ userId, email });
-    const url = await createBillingPortalSession(customerId);
+    const origin = new URL(request.url).origin;
+    const url = await createBillingPortalSession(customerId, origin);
     return NextResponse.json({ url });
   } catch (error) {
     console.error("[POST /api/stripe/portal]", error);

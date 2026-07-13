@@ -38,7 +38,13 @@ export async function POST(request: Request) {
 
   try {
     const customerId = await getOrCreateStripeCustomer({ userId, email });
-    const url = await createCheckoutSession({ customerId, product, userId });
+    const origin = new URL(request.url).origin;
+    const url = await createCheckoutSession({
+      customerId,
+      product,
+      userId,
+      origin,
+    });
     return NextResponse.json({ url });
   } catch (error) {
     console.error("[POST /api/stripe/checkout]", error);

@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:secrets": "node scripts/scan-secrets.mjs",
+    "verify:go-live": "node scripts/verify-go-live.mjs",
     "legacy:test": "node --test test/*.test.mjs"
   },
   "dependencies": {
