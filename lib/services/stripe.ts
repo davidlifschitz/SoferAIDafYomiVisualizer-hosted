@@ -6,6 +6,11 @@ import {
   getStripePriceId,
   type StripeProductCode,
 } from "@/lib/billing/stripe-config";
+import {
+  buildCheckoutUrls,
+  buildPortalReturnUrl,
+  resolveBillingOrigin,
+} from "@/lib/billing/urls";
 import { getAppUrl } from "@/lib/supabase/env";
 
 let stripeClient: Stripe | null = null;
@@ -44,6 +49,7 @@ export async function ensureStripeCustomer(input: {
 
 export async function createCheckoutSession(input: {
   customerId: string;
+  origin?: string;
   product: StripeProductCode;
   userId: string;
 }): Promise<string> {
@@ -53,14 +59,18 @@ export async function createCheckoutSession(input: {
     throw new Error(`Stripe price is not configured for ${input.product}`);
   }
 
-  const appUrl = getAppUrl();
+  const billingOrigin = resolveBillingOrigin({
+    requestOrigin: input.origin,
+    fallbackAppUrl: getAppUrl(),
+  });
+  const checkoutUrls = buildCheckoutUrls(billingOrigin);
   const mode = input.product === "subscription" ? "subscription" : "payment";
   const session = await stripe.checkout.sessions.create({
     mode,
     customer: input.customerId,
     line_items: [{ price: priceId, quantity: 1 }],
-    success_url: `${appUrl}/billing?checkout=success`,
-    cancel_url: `${appUrl}/billing?checkout=cancelled`,
+    success_url: checkoutUrls.successUrl,
+    cancel_url: checkoutUrls.cancelUrl,
     metadata: {
       userId: input.userId,
       product: input.product,
@@ -78,11 +88,18 @@ export async function createCheckoutSession(input: {
   return session.url;
 }
 
-export async function createBillingPortalSession(customerId: string): Promise<string> {
+export async function createBillingPortalSession(
+  customerId: string,
+  origin?: string,
+): Promise<string> {
   const stripe = createStripeClient();
+  const billingOrigin = resolveBillingOrigin({
+    requestOrigin: origin,
+    fallbackAppUrl: getAppUrl(),
+  });
   const session = await stripe.billingPortal.sessions.create({
     customer: customerId,
-    return_url: `${getAppUrl()}/billing`,
+    return_url: buildPortalReturnUrl(billingOrigin),
   });
 
   return session.url;
