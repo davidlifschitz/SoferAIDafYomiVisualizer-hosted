@@ -60,4 +60,33 @@ describe("ServiceStatus", () => {
     expect(screen.getByText(/^Missing$/i)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith("/api/health", { cache: "no-store" });
   });
+
+  it("renders readiness flags from a 503 health response", async () => {
+    const payload = {
+      ...healthyResponse,
+      ok: false,
+      supabase: { configured: true, reachable: false, local: false },
+      sofer: { configured: false },
+      stripe: {
+        configured: false,
+        prices: { pack5: false, pack20: true, sub10: true },
+      },
+    };
+
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(payload), {
+        status: 503,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<ServiceStatus />);
+
+    expect(await screen.findByText(/^Unreachable$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Missing$/i)).toBeInTheDocument();
+    expect(screen.getByText(/pack5: no/i)).toBeInTheDocument();
+    expect(screen.getByText(/pack20: yes/i)).toBeInTheDocument();
+    expect(screen.getByText(/one or more hosted readiness checks need attention/i)).toBeInTheDocument();
+  });
 });

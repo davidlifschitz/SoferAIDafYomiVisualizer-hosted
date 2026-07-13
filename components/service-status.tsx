@@ -30,10 +30,16 @@ function configuredStatus(configured: boolean) {
   return configured ? "Configured" : "Missing";
 }
 
+function priceFlag(label: string, configured: boolean): string {
+  return `${label}: ${configured ? "yes" : "no"}`;
+}
+
 function buildFlags(health: HealthResponse): ServiceFlag[] {
-  const missingPrices = Object.entries(health.stripe.prices)
-    .filter(([, configured]) => !configured)
-    .map(([price]) => price);
+  const priceSummary = [
+    priceFlag("pack5", health.stripe.prices.pack5),
+    priceFlag("pack20", health.stripe.prices.pack20),
+    priceFlag("sub10", health.stripe.prices.sub10),
+  ].join(" · ");
 
   return [
     {
@@ -68,13 +74,10 @@ function buildFlags(health: HealthResponse): ServiceFlag[] {
     },
     {
       label: "Stripe",
-      status:
-        health.stripe.configured && missingPrices.length === 0 ? "Configured" : "Incomplete",
+      status: health.stripe.configured ? "Configured" : "Incomplete",
       detail: health.stripe.configured
-        ? missingPrices.length === 0
-          ? "All configured prices are present."
-          : `Missing prices: ${missingPrices.join(", ")}.`
-        : "Stripe configuration is missing.",
+        ? `Billing key and webhook are configured. Prices — ${priceSummary}.`
+        : `Stripe key/webhook incomplete. Prices — ${priceSummary}.`,
     },
   ];
 }
@@ -88,11 +91,20 @@ export function ServiceStatus() {
     async function loadHealth() {
       try {
         const response = await fetch("/api/health", { cache: "no-store" });
-        if (!response.ok) {
-          throw new Error("Health endpoint returned an error.");
+        let health: HealthResponse;
+        try {
+          health = (await response.json()) as HealthResponse;
+        } catch {
+          throw new Error("Health endpoint returned invalid JSON.");
         }
 
-        const health = (await response.json()) as HealthResponse;
+        if (
+          typeof health?.ok !== "boolean" ||
+          typeof health?.supabase?.reachable !== "boolean"
+        ) {
+          throw new Error("Health endpoint returned an unexpected payload.");
+        }
+
         if (active) {
           setState({ status: "loaded", health });
         }

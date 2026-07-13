@@ -30,10 +30,8 @@ Required application and Supabase variables:
 
 - `NEXT_PUBLIC_APP_URL`
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SECRET_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` **or** `NEXT_PUBLIC_SUPABASE_ANON_KEY` (one is enough)
+- `SUPABASE_SECRET_KEY` **or** `SUPABASE_SERVICE_ROLE_KEY` (one is enough)
 
 Required Turnstile variables:
 
@@ -135,8 +133,8 @@ Run smoke testing against the preview deployment:
    - Sign in with a permitted Google account.
    - Confirm callback and session state on the preview host.
 3. Library fixtures:
-   - If auth is temporarily unavailable, use existing library fixtures or seeded
-     test data to verify the core library flow without promoting the build.
+   - If auth is temporarily unavailable, open `/library` for fixture demos and
+     verify the public library flow without promoting the build.
 4. Stripe smoke:
    - Confirm checkout starts with the configured price IDs.
    - Confirm webhook delivery reaches `/api/stripe/webhook`.
