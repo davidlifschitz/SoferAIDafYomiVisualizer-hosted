@@ -16,6 +16,7 @@ import {
 } from "@/lib/domain/daf-ref";
 import { detectRange } from "@/lib/domain/range-aligner";
 import type { RangeDetectionResult, TextPage } from "@/lib/domain/report";
+import { mercavaPageUrl } from "@/lib/services/browserless";
 
 export const SHABBAT_2_DEMO_ANALYSIS_ID = "fixture-shabbat-2";
 
@@ -76,6 +77,7 @@ export function buildVisualizerPages(range: RangeDetectionResult): VisualizerPag
 
     return {
       dafRef,
+      mercavaUrl: mercavaPageUrl(dafRef),
       imageUrl: asset.imageUrl,
       width: asset.width,
       height: asset.height,
