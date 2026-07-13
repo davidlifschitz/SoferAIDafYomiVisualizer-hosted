@@ -80,7 +80,7 @@ Live shared/result views (`lib/analysis/analysis-view.ts`) must attach `mercavaU
 Replace PDF capture with Mercava screenshot capture:
 
 - Update `scripts/capture-daf-yomi-fixtures.mjs` (or replace with a Mercava/Browserless-oriented script)
-- Output remains `public/fixtures/daf-yomi/shabbat-{2a,2b,3a,3b}.png` (or rename later only if required)
+- Output remains `public/fixtures/daf-yomi/shabbat-{2a,2b,3a,3b}.png` (keep existing paths; do not rename)
 - Prefer Browserless when `BROWSERLESS_API_TOKEN` is present; document local fallback
 - Recalibrate markers only if screenshot geometry changes enough to break pins; otherwise keep existing marker JSON and update dimensions in fixture assets
 
