@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { AdminControls } from "@/components/admin-controls";
 import { AppShell } from "@/components/app-shell";
+import { ServiceStatus } from "@/components/service-status";
 import { getOperationalSnapshot } from "@/lib/admin/operations";
 import { createDefaultAdminStore } from "@/lib/admin/store";
 import { requireAdminUserId } from "@/lib/auth/admin";
@@ -21,6 +22,8 @@ export default async function AdminPage() {
         <h1 id="admin-title">Administration</h1>
         <p>Pause submissions, inspect failures, and adjust credits.</p>
       </section>
+
+      <ServiceStatus />
 
       <AdminControls
         initialSettings={snapshot.settings}
