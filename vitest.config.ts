@@ -11,7 +11,7 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
+    environment: "node",
     exclude: ["test/**", "e2e/**", "node_modules/**", ".next/**"],
     globals: true,
     include: ["tests/**/*.test.{ts,tsx}"],
